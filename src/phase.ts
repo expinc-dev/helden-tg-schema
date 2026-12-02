@@ -15,6 +15,9 @@ import { summaryContentSchema } from './content/summary.js'
 import { unlockingContentSchema } from './content/unlocking.js'
 import { videoContentSchema } from './content/video.js'
 import { wordCloudContentSchema } from './content/wordcloud.js'
+import { letterCorrectContentSchema } from './content/lettercorrect.js'
+import { safeLocksContentSchema } from './content/safelocks.js'
+import { locationFindContentSchema } from './content/locationfind.js'
 import { worldBuildingContentSchema } from './content/worldbuilding.js'
 
 export const phaseTypeSchema = z.enum([
@@ -34,6 +37,10 @@ export const phaseTypeSchema = z.enum([
   'normalquiz',
   'summary',
   'wordCloud',
+  // 5.11.0: tracked puzzles (content per track x difficulty)
+  'lettercorrect',
+  'safelocks',
+  'locationfind',
 ])
 export type PhaseType = z.infer<typeof phaseTypeSchema>
 
@@ -80,6 +87,13 @@ export const scoringConfigSchema = z.object({
       decaySeconds: z.number().positive(),
     })
     .optional(),
+  // 5.11.0: points for the tracked puzzles (lettercorrect, safelocks, locationfind).
+  // correctPoints = points for each right check (a corrected error, a filled gap,
+  // an opened lock, a right location); wrongPenalty = points off for a wrong try;
+  // hintPenalty = points off for each hint. All optional: absent = 0.
+  correctPoints: z.number().nonnegative().optional(),
+  wrongPenalty: z.number().nonnegative().optional(),
+  hintPenalty: z.number().nonnegative().optional(),
 })
 export type ScoringConfig = z.infer<typeof scoringConfigSchema>
 
@@ -108,6 +122,9 @@ export const phaseContentSchema = z.discriminatedUnion('type', [
   normalQuizContentSchema,
   summaryContentSchema,
   wordCloudContentSchema,
+  letterCorrectContentSchema,
+  safeLocksContentSchema,
+  locationFindContentSchema,
 ])
 export type PhaseContent = z.infer<typeof phaseContentSchema>
 

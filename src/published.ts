@@ -30,6 +30,61 @@ const timestampSchema = z.union([
 ])
 export type SchemaTimestamp = z.infer<typeof timestampSchema>
 
+// 5.11.0: LEVELS — a level groups phases. Off by default (`useLevels: false`), so
+// games without levels keep working unchanged. With levels on:
+//   - every phase is in exactly one level, except the lobby (phaseOrder[0], idle)
+//     and the End phase (last in phaseOrder) which stay outside any level;
+//   - `phaseOrder` is still the full flat order (lobby, the phases of level 1,
+//     level 2, ..., End) so code that does not know levels still works;
+//   - `flowMode` governs how the host moves BETWEEN levels (sequential: next level;
+//     modular-*: the host picks a level). Inside a level all phases play in order.
+export const levelSchema = z.object({
+  id: z.string(),
+  title: z.string(),
+  description: z.string().optional(),
+  thumbnailMediaId: z.string().optional(),
+  durationMin: z.number().nonnegative().optional(),
+  phaseIds: z.array(z.string()), // in play order
+})
+export type Level = z.infer<typeof levelSchema>
+
+// 5.11.0: DIFFICULTY — the host picks one for the whole session (MBO: "niveau").
+// Named "difficulty" in code because "level" (group of phases) and "niveau" are
+// the same word in Dutch.
+export const difficultySchema = z.object({
+  id: z.string(),
+  label: z.string(),
+})
+export type Difficulty = z.infer<typeof difficultySchema>
+
+// 5.11.0: TRACK — each team picks one track (MBO: a suspect); two teams cannot
+// pick the same track. Tracked content (content/tracked.ts) is keyed by track id.
+export const trackSchema = z.object({
+  id: z.string(),
+  label: z.string(),
+  description: z.string().optional(),
+  thumbnailMediaId: z.string().optional(),
+})
+export type Track = z.infer<typeof trackSchema>
+
+// 5.11.0: GAME TIMER — one countdown for the whole game. Starts when the game
+// starts; at 0 it shows 00:00 and does NOT stop the game (the host ends it).
+// Live state: sessions/{id}/gameClock (rtdb.ts gameClockSchema).
+export const gameTimerSchema = z.object({
+  minutes: z.number().int().positive(),
+  visibleTo: z.array(z.enum(['host', 'central', 'player'])),
+})
+export type GameTimer = z.infer<typeof gameTimerSchema>
+
+// Fields shared by GameDraft and PublishedGame (5.11.0). All optional/defaulted.
+const gameSetupFields = {
+  useLevels: z.boolean().default(false),
+  levels: z.array(levelSchema).default([]),
+  difficulties: z.array(difficultySchema).optional(),
+  tracks: z.array(trackSchema).optional(),
+  gameTimer: gameTimerSchema.optional(),
+}
+
 // GameDraft — mutable authoring doc (Firestore /games/{gameId}).
 export const gameDraftSchema = z.object({
   id: z.string(),
@@ -44,6 +99,7 @@ export const gameDraftSchema = z.object({
   }),
   updatedAt: timestampSchema,
   latestPublishedVersionId: z.string().optional(),
+  ...gameSetupFields,
 })
 export type GameDraft = z.infer<typeof gameDraftSchema>
 
@@ -59,5 +115,6 @@ export const publishedGameSchema = z.object({
   phases: z.record(z.string(), phaseSchema),
   publishedAt: timestampSchema,
   publishedBy: z.string(),
+  ...gameSetupFields,
 })
 export type PublishedGame = z.infer<typeof publishedGameSchema>

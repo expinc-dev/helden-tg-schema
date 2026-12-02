@@ -44,6 +44,12 @@ export const sessionConfigSchema = z.object({
   // Optional cap on team roster size (counts memberIds incl. owner). Absent = no
   // cap. Enforced by transaction on teams/{teamId}.memberIds, like maxPlayers.
   maxMembers: z.number().int().positive().optional(),
+  // 5.11.0: the difficulty (MBO: niveau) the host picked at create time. Refers to
+  // PublishedGame.difficulties[].id. Host-only write, frozen once status is live.
+  difficultyId: z.string().optional(),
+  // 5.11.0: the number of teams the host chose. Absent = no cap. Enforced by
+  // transaction on team create, like maxPlayers.
+  maxTeams: z.number().int().positive().optional(),
 })
 export type SessionConfig = z.infer<typeof sessionConfigSchema>
 
@@ -280,6 +286,42 @@ export type WheelLive = z.infer<typeof wheelLiveSchema>
 // an array here would mean "only the owner may touch this field at all" is the
 // best rules can do — a per-key map lets a NEW member self-join by writing only
 // their own key, exactly like answeredBy's per-key write-once pattern.
+// 5.11.0: one check of a tracked puzzle (a corrected error, a filled gap, a lock,
+// a location). Same idea as codeInputLiveSchema: the team writes its normalized
+// `guess` and asks `solved: true`; database.rules.json allows `solved: true` only
+// when the guess equals the host-seeded secret (puzzleSecretsSchema).
+// Key = the check key, e.g. "l0t12" (letter 0, token 12), "g1" (gap), "lock:order",
+// "location".
+export const puzzleCheckLiveSchema = z.object({
+  attempts: z.number().int().nonnegative(),
+  solved: z.boolean(),
+  solvedAt: z.number().optional(),
+  guess: z.string().optional(),
+})
+export type PuzzleCheckLive = z.infer<typeof puzzleCheckLiveSchema>
+
+// 5.11.0: live state of one tracked puzzle phase for one team:
+// sessions/{sessionId}/teams/{teamId}/puzzles/{phaseId}.
+export const puzzleLiveSchema = z.object({
+  checks: z.record(z.string(), puzzleCheckLiveSchema).optional(),
+  // Hints the team opened: { hintId → true }.
+  hints: z.record(z.string(), z.literal(true)).optional(),
+  // Voicemail plays used (safelocks lock 4).
+  plays: z.number().int().nonnegative().optional(),
+  // Set by the team when every check is solved (or the single attempt is used).
+  doneAt: z.number().optional(),
+})
+export type PuzzleLive = z.infer<typeof puzzleLiveSchema>
+
+// 5.11.0: answers of the tracked puzzles, seeded by the host when the game starts:
+// sessions/{sessionId}/puzzleSecrets/{phaseId}/{trackId}/{checkKey} = normalized answer.
+// NOT readable by players (rules); only used by rules to validate `solved`.
+export const puzzleSecretsSchema = z.record(
+  z.string(),
+  z.record(z.string(), z.record(z.string(), z.string())),
+)
+export type PuzzleSecrets = z.infer<typeof puzzleSecretsSchema>
+
 export const teamSchema = z.object({
   ownerPlayerId: z.string(),
   memberIds: z.record(z.string(), z.literal(true)), // includes the owner
@@ -289,8 +331,36 @@ export const teamSchema = z.object({
   // Keyed by phaseId, same reasoning as `codeinput` above — a team can play
   // several codepiece phases across a session.
   codepiece: z.record(z.string(), codePieceLiveSchema).optional(),
+  // 5.11.0: the track (MBO: suspect) this team picked. Write-once; two teams cannot
+  // hold the same track (claimed via sessions/{id}/trackClaims/{trackId} = teamId).
+  trackId: z.string().optional(),
+  // 5.11.0: live state of the tracked puzzles, keyed by phaseId.
+  puzzles: z.record(z.string(), puzzleLiveSchema).optional(),
 })
 export type Team = z.infer<typeof teamSchema>
+
+// 5.11.0: sessions/{sessionId}/trackClaims/{trackId} = teamId. Write-once lock so
+// two teams cannot pick the same track.
+export const trackClaimsSchema = z.record(z.string(), z.string())
+export type TrackClaims = z.infer<typeof trackClaimsSchema>
+
+// 5.11.0: sessions/{sessionId}/levelState — host-only write. `currentLevelId` is the
+// level that plays now (absent in the lobby/picker and at End); `played` marks the
+// levels that were played (or skipped by the host when `skipped` has the id).
+export const levelStateSchema = z.object({
+  currentLevelId: z.string().optional(),
+  played: z.record(z.string(), z.literal(true)).optional(),
+  skipped: z.record(z.string(), z.literal(true)).optional(),
+})
+export type LevelState = z.infer<typeof levelStateSchema>
+
+// 5.11.0: sessions/{sessionId}/gameClock — host-only write. The countdown of the
+// whole game (PublishedGame.gameTimer). Written when the game starts.
+export const gameClockSchema = z.object({
+  startedAt: z.number(), // epoch ms
+  endsAt: z.number(), // epoch ms
+})
+export type GameClock = z.infer<typeof gameClockSchema>
 
 export const liveAggregatesSchema = z.object({
   answeredCount: z.record(z.string(), z.number().int().nonnegative()).optional(),

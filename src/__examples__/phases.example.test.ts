@@ -1128,6 +1128,84 @@ assert.strictEqual(roundReviewLiveSchema.safeParse({ ...rr, teamsView: 'full' })
 assert.strictEqual(roundReviewLiveSchema.safeParse({ ...rr, teamsView: 'tiny' }).success, false)
 console.log('OK round review teamsView (5.10.0)')
 
+// 5.11.0: levels, difficulty, tracks, game timer and the three tracked puzzles.
+const tracked = (variant: unknown) => ({ milan: { n12: variant, n34: variant } })
+const lcPhase = phaseSchema.parse({
+  id: 'l1_puzzle', type: 'lettercorrect', title: 'Brieven', syncMode: 'self_paced',
+  teamMode: 'team_collaborative', roles: { player: { enabled: true } },
+  scoring: { mode: 'correctness', correctPoints: 10, wrongPenalty: 2, hintPenalty: 5 },
+  content: {
+    type: 'lettercorrect',
+    byTrack: tracked({
+      opening: 'Dossier open?',
+      letters: [{ title: 'Brief', text: 'Ik heb getekent.', errors: [{ wrong: 'getekent', right: 'getekend', kind: 'd/t' }] }],
+      gapLetter: { title: 'Prullenbak', text: 'Ik {{g1}} al jaren.', gaps: [{ id: 'g1', word: 'skate' }] },
+    }),
+  },
+})
+const slPhase = phaseSchema.parse({
+  id: 'l2_safe', type: 'safelocks', title: 'Kluis', syncMode: 'self_paced',
+  teamMode: 'team_collaborative', roles: { player: { enabled: true } },
+  content: {
+    type: 'safelocks',
+    byTrack: tracked({
+      locks: {
+        order: { instruction: 'Order', items: ['dial', 'button', 'lever'], solution: ['dial', 'button', 'lever'] },
+        dial: { instruction: 'Turn', steps: [{ dir: 'left', to: 4 }, { dir: 'right', to: 9, passZero: true }] },
+        swipe: { instruction: 'Rules', cards: [{ text: 'Put on gloves.', side: 'right' }] },
+        voicemail: { audioMediaId: 'a1', code: '4729' },
+      },
+      hints: [{ id: 'h1', word: 'lever', translation: 'hendel' }],
+      letter: { text: 'Aan: de heer M. Kovač' },
+    }),
+  },
+})
+assert.strictEqual(slPhase.content.type === 'safelocks' && slPhase.content.byTrack.milan!.n12!.locks.dial!.positions, 10)
+assert.strictEqual(slPhase.content.type === 'safelocks' && slPhase.content.byTrack.milan!.n12!.locks.voicemail!.maxPlays, 3)
+const lfPhase = phaseSchema.parse({
+  id: 'l3_location', type: 'locationfind', title: 'Locatie', syncMode: 'self_paced',
+  teamMode: 'team_leader_only', roles: { player: { enabled: true } },
+  content: {
+    type: 'locationfind',
+    byTrack: tracked({
+      buildings: [{ id: 'b1', name: 'Dorpshuis', rooms: [{ id: 'r1', name: 'Wastafelkastje' }] }],
+      answer: { buildingId: 'b1', roomId: 'r1' },
+    }),
+  },
+})
+assert.strictEqual(lfPhase.content.type === 'locationfind' && lfPhase.content.singleAttempt, true)
+assert.strictEqual(
+  phaseSchema.safeParse({ ...lfPhase, content: { type: 'locationfind', byTrack: tracked({ buildings: [] }) } }).success,
+  false,
+)
+const leveled = publishedGameSchema.parse({
+  id: 'v-mbo', gameId: 'g-mbo', schemaVersion: '5.11.0', title: 'MBO',
+  phaseOrder: ['l1_puzzle', 'l2_safe', 'l3_location'],
+  phases: { l1_puzzle: lcPhase, l2_safe: slPhase, l3_location: lfPhase },
+  publishedAt: 0, publishedBy: 'u',
+  useLevels: true,
+  levels: [
+    { id: 'lv1', title: 'Level 1', phaseIds: ['l1_puzzle'] },
+    { id: 'lv2', title: 'Level 2', phaseIds: ['l2_safe'] },
+    { id: 'lv3', title: 'Level 3', phaseIds: ['l3_location'] },
+  ],
+  difficulties: [{ id: 'n12', label: 'Niveau 1&2' }, { id: 'n34', label: 'Niveau 3&4' }],
+  tracks: [{ id: 'milan', label: 'Milan Kovač' }],
+  gameTimer: { minutes: 75, visibleTo: ['host', 'central'] },
+})
+assert.strictEqual(leveled.levels.length, 3)
+// A bundle without the 5.11.0 fields still parses, with levels off.
+const oldBundle = publishedGameSchema.parse({
+  id: 'v-old', gameId: 'g', schemaVersion: '5.10.0', title: 'Old', phaseOrder: [], phases: {}, publishedAt: 0, publishedBy: 'u',
+})
+assert.strictEqual(oldBundle.useLevels, false)
+assert.deepStrictEqual(oldBundle.levels, [])
+teamSchema.parse({
+  ownerPlayerId: 'p1', memberIds: { p1: true }, createdAt: 0, trackId: 'milan',
+  puzzles: { l1_puzzle: { checks: { g1: { attempts: 1, solved: true, guess: 'skate' } }, hints: { h1: true }, plays: 1 } },
+})
+console.log('OK levels, difficulty, tracks, game timer, tracked puzzles (5.11.0)')
+
 // Prove a fully-resolved bundle (what tg-cms publishes and tg-runtime loads) also validates.
 publishedGameSchema.parse({
   id: 'v-1',
