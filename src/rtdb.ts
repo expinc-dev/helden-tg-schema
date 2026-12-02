@@ -51,6 +51,11 @@ export const sessionConfigSchema = z.object({
   // 5.11.0: the number of teams the host chose. Absent = no cap. Enforced by
   // transaction on team create, like maxPlayers.
   maxTeams: z.number().int().positive().optional(),
+  // 5.13.0: copy of PublishedGame.teamChoice.allowSameOption, written when the session is
+  // created, so the security rules (which cannot read the bundle) know whether a team
+  // must hold the option's claim (optionClaims) before it may set its optionId.
+  // Absent = false (every option belongs to one team).
+  allowSameOption: z.boolean().optional(),
 })
 export type SessionConfig = z.infer<typeof sessionConfigSchema>
 
