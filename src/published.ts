@@ -60,6 +60,9 @@ export type Difficulty = z.infer<typeof difficultySchema>
 
 // 5.11.0: TRACK — each team picks one track (MBO: a suspect); two teams cannot
 // pick the same track. Tracked content (content/tracked.ts) is keyed by track id.
+// DEPRECATED in 5.13.0: use `teamChoice` (teamchoice.ts) instead; tracked content is
+// then keyed by option id. Still parsed so games published with tracks keep working;
+// a game should not have both (the runtime prefers teamChoice).
 export const trackSchema = z.object({
   id: z.string(),
   label: z.string(),
@@ -127,6 +130,16 @@ export const publishedGameSchema = z.object({
   // code input's `expectedByOption` must be an option of this game. A typo would otherwise
   // hide content from every team without any error. A game that uses none of these fields
   // is not checked, so bundles from before 5.12.0 parse exactly as before.
+  // 5.13.0: a `teamchoice` phase needs options to choose from.
+  for (const [phaseId, phase] of Object.entries(game.phases)) {
+    if (phase.content.type === 'teamchoice' && !game.teamChoice) {
+      ctx.addIssue({
+        code: 'custom',
+        path: ['phases', phaseId, 'content', 'type'],
+        message: 'a teamchoice phase needs game.teamChoice (the options to choose from)',
+      })
+    }
+  }
   const refs = collectOptionRefs(game.phases)
   if (refs.length === 0) return
   const known = new Set((game.teamChoice?.options ?? []).map((option) => option.id))

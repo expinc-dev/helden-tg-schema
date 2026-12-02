@@ -35,9 +35,15 @@ export type OptionId = z.infer<typeof optionIdSchema>
 // reads Firestore mid-session (same pattern as MatchItem.mediaUrl and Block.image.url).
 // `mediaUrl` is rendered as an image source, so only http(s) is accepted: no javascript:,
 // data: or file: URLs.
+//
+// 5.13.0: `subtitle` is a short line under the name on the choice card (MBO: who the
+// suspect is, "skater, mbo Mobiliteit niveau 2"); `description` is a longer text on the
+// card (MBO: what happened). Both optional, plain text.
 export const teamOptionSchema = z.object({
   id: optionIdSchema,
   name: nonBlankString,
+  subtitle: z.string().optional(),
+  description: z.string().optional(),
   mediaId: z.string().optional(),
   mediaUrl: z
     .string()
@@ -53,11 +59,22 @@ export type TeamOption = z.infer<typeof teamOptionSchema>
 //  - `allowSameOption`: two teams may pick the same option. When false, an option taken by
 //    one team is unavailable to the others (the runtime enforces it, see
 //    `optionClaimsSchema`).
+//  - `assignedBy` (5.13.0): who sets a team's option. 'team' = the team picks on its own
+//    device; 'host' = the host assigns it (MBO: the teacher hands out the paper dossiers)
+//    and the team device only shows the result. In both modes the host may change a
+//    team's option. Absent = 'team'.
+//
+// WHEN the teams pick: in a `teamchoice` phase (content/teamchoice.ts) when the game has
+// one; otherwise before the first phase (runtime decision, as in 5.12.0).
+export const assignedBySchema = z.enum(['team', 'host'])
+export type AssignedBy = z.infer<typeof assignedBySchema>
+
 export const teamChoiceSchema = z
   .object({
     options: z.array(teamOptionSchema).min(2),
     required: z.boolean(),
     allowSameOption: z.boolean(),
+    assignedBy: assignedBySchema.optional(),
   })
   .superRefine((choice, ctx) => {
     const seen = new Set<string>()

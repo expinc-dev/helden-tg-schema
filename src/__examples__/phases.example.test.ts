@@ -1514,4 +1514,45 @@ assert.deepStrictEqual(collectOptionRefs('text'), [])
 assert.deepStrictEqual(collectOptionRefs({}), [])
 console.log('OK Team Choice (5.12.0): options, onlyForOptions on all 8 block kinds + phase, expectedByOption, references, old games unchanged')
 
+// --- Team Choice phase (5.13.0) ------------------------------------------------
+// Option texts and assignedBy parse; old options without them still parse.
+const suspects = teamChoiceSchema.parse({
+  options: [
+    { id: 'milan', name: 'Milan Kovač', subtitle: 'skater, mbo Mobiliteit niveau 2', description: 'Skatepark De Baan wordt gesloopt.' },
+    { id: 'ingrid', name: 'Ingrid de Boer', subtitle: 'buurvrouw van de school' },
+  ],
+  required: true,
+  allowSameOption: false,
+  assignedBy: 'host',
+})
+assert.strictEqual(suspects.assignedBy, 'host')
+assert.strictEqual(suspects.options[0].subtitle, 'skater, mbo Mobiliteit niveau 2')
+assert.strictEqual(teamChoiceSchema.safeParse({ ...suspects, assignedBy: 'central' }).success, false)
+assert.strictEqual(teamChoiceSchema.parse(teamChoice).assignedBy, undefined)
+const choicePhase = phaseSchema.parse({
+  id: 'kies-verdachte',
+  type: 'teamchoice',
+  title: 'Kies een verdachte',
+  syncMode: 'self_paced',
+  teamMode: 'team_leader_only',
+  roles: { player: { enabled: true }, central: { enabled: true } },
+  content: {
+    type: 'teamchoice',
+    intro: 'Kies allemaal een verdachte en open jullie eerste dossier.',
+    pickedText: 'Jullie onderzoeken {option}.',
+    confirm: true,
+  },
+})
+assert.strictEqual(choicePhase.content.type, 'teamchoice')
+// Minimal content: only the type.
+phaseSchema.parse({ ...choicePhase, content: { type: 'teamchoice' } })
+// A game with a teamchoice phase needs teamChoice.
+const choiceGame = {
+  id: 'v-mbo', gameId: 'g-mbo', schemaVersion: '5.13.0', title: 'MBO', phaseOrder: ['kies-verdachte'],
+  phases: { 'kies-verdachte': choicePhase }, publishedAt: 0, publishedBy: 'u',
+}
+assert.strictEqual(publishedGameSchema.safeParse(choiceGame).success, false)
+assert.strictEqual(publishedGameSchema.safeParse({ ...choiceGame, teamChoice: suspects }).success, true)
+console.log('OK Team Choice phase, option subtitle/description, assignedBy (5.13.0)')
+
 console.log(`All 8 walkthrough fases (${allPhases.length} phase objects) + bundle passed validation.`)

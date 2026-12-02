@@ -19,6 +19,7 @@ import { letterCorrectContentSchema } from './content/lettercorrect.js'
 import { safeLocksContentSchema } from './content/safelocks.js'
 import { locationFindContentSchema } from './content/locationfind.js'
 import { worldBuildingContentSchema } from './content/worldbuilding.js'
+import { teamChoiceContentSchema } from './content/teamchoice.js'
 import { optionIdsSchema } from './teamchoice.js'
 
 export const phaseTypeSchema = z.enum([
@@ -42,6 +43,8 @@ export const phaseTypeSchema = z.enum([
   'lettercorrect',
   'safelocks',
   'locationfind',
+  // 5.13.0: the phase where every team gets its Team Choice option
+  'teamchoice',
 ])
 export type PhaseType = z.infer<typeof phaseTypeSchema>
 
@@ -126,6 +129,7 @@ export const phaseContentSchema = z.discriminatedUnion('type', [
   letterCorrectContentSchema,
   safeLocksContentSchema,
   locationFindContentSchema,
+  teamChoiceContentSchema,
 ])
 export type PhaseContent = z.infer<typeof phaseContentSchema>
 

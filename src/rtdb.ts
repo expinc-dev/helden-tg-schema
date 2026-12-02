@@ -328,14 +328,16 @@ export const teamSchema = z.object({
   memberIds: z.record(z.string(), z.literal(true)), // includes the owner
   teamName: z.string().optional(),
   // 5.12.0 (Team Choice): the option this team picked, an id of PublishedGame.teamChoice.
-  // Written by the team leader before the first phase. Absent = the team has no option
-  // (it has not picked yet, or the game has no Team Choice).
+  // Written by the team leader (or, 5.13.0, by the host: teamChoice.assignedBy 'host', or
+  // a correction) in the teamchoice phase, or before the first phase when the game has
+  // none. Absent = the team has no option (not picked yet, or no Team Choice).
   optionId: optionIdSchema.optional(),
   createdAt: z.number(),
   codeinput: z.record(z.string(), codeInputLiveSchema).optional(),
   // Keyed by phaseId, same reasoning as `codeinput` above — a team can play
   // several codepiece phases across a session.
   codepiece: z.record(z.string(), codePieceLiveSchema).optional(),
+  // DEPRECATED 5.13.0 (use optionId).
   // 5.11.0: the track (MBO: suspect) this team picked. Write-once; two teams cannot
   // hold the same track (claimed via sessions/{id}/trackClaims/{trackId} = teamId).
   trackId: z.string().optional(),
@@ -344,6 +346,7 @@ export const teamSchema = z.object({
 })
 export type Team = z.infer<typeof teamSchema>
 
+// DEPRECATED 5.13.0 (use optionClaims).
 // 5.11.0: sessions/{sessionId}/trackClaims/{trackId} = teamId. Write-once lock so
 // two teams cannot pick the same track.
 export const trackClaimsSchema = z.record(z.string(), z.string())

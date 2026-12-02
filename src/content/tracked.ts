@@ -3,7 +3,9 @@ import { z } from 'zod'
 // 5.11.0: content that differs per track (e.g. a suspect that a team researches)
 // and per difficulty (e.g. a niveau that the host picks for the whole session).
 // Shape: { trackId → { difficultyId → variant } }. The ids refer to
-// `PublishedGame.tracks[].id` and `PublishedGame.difficulties[].id`.
+// `PublishedGame.difficulties[].id` and, since 5.13.0, to
+// `PublishedGame.teamChoice.options[].id` (the team's option); games from 5.11.0 use
+// `PublishedGame.tracks[].id` (deprecated). The key name stays `byTrack`.
 // A game without tracks/difficulties uses the reserved id "default" on both levels.
 export const DEFAULT_TRACK_ID = 'default'
 export const DEFAULT_DIFFICULTY_ID = 'default'
