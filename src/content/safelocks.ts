@@ -1,4 +1,5 @@
 import { z } from 'zod'
+import { mediaRefSchema } from './media.js'
 import { byTrackSchema, trackedTextsSchema } from './tracked.js'
 
 // 5.11.0: "safelocks" — a safe with up to 4 locks that open one after the other:
@@ -20,6 +21,10 @@ export const orderLockSchema = z.object({
   solution: z.array(z.string().min(1)).min(2), // items in the right order
   // Optional extra fact the instruction refers to (e.g. the button is "green").
   note: z.string().optional(),
+  // 5.14.0: a picture per item, keyed by the item text (MBO: the parts of the safe).
+  // With pictures the runtime shows image blocks that the team drags into a row from
+  // left to right. An item without a picture shows its text.
+  images: z.record(z.string(), mediaRefSchema).optional(),
 })
 export type OrderLock = z.infer<typeof orderLockSchema>
 
@@ -65,6 +70,9 @@ export const safeHintSchema = z.object({
   id: z.string().min(1),
   word: z.string().min(1),
   translation: z.string().min(1),
+  // 5.14.0: the lock this hint belongs to; the hint button of that lock offers it.
+  // Absent = a hint for the whole safe (offered at every lock), as before.
+  lock: lockKindSchema.optional(),
 })
 export type SafeHint = z.infer<typeof safeHintSchema>
 
@@ -76,6 +84,15 @@ export const safeLocksVariantSchema = trackedTextsSchema.extend({
     voicemail: voicemailLockSchema.optional(),
   }),
   hints: z.array(safeHintSchema).optional(),
+  // 5.14.0: a screen before the first lock that splits the team into roles (MBO: one
+  // reads the English instructions aloud, the other operates the safe; swap roles per
+  // lock). Per variant, so the text can differ per niveau. Absent = no role screen.
+  roleScreen: z
+    .object({
+      title: z.string().optional(),
+      text: z.string().min(1),
+    })
+    .optional(),
   // The letter that shows when the safe is open.
   letter: z.object({ title: z.string().optional(), text: z.string() }).optional(),
 })

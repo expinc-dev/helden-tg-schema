@@ -36,6 +36,8 @@ import {
   type Team,
 } from '../rtdb.js'
 import { teamResultSchema, type TeamResult } from '../results.js'
+import { classPickSchema, puzzleLiveSchema } from '../rtdb.js'
+import { locationMaxAttempts } from '../content/locationfind.js'
 
 // Fase 0 — Lobby / Pemanasan (idle, self_paced)
 const phase0Lobby: Phase = {
@@ -1554,5 +1556,82 @@ const choiceGame = {
 assert.strictEqual(publishedGameSchema.safeParse(choiceGame).success, false)
 assert.strictEqual(publishedGameSchema.safeParse({ ...choiceGame, teamChoice: suspects }).success, true)
 console.log('OK Team Choice phase, option subtitle/description, assignedBy (5.13.0)')
+
+// 5.14.0: MBO handoff (2 Dec): sequential letters, count feedback, briefing off the
+// device, safe role screen + part pictures + hint per lock, two-step location with
+// attempts, detail and feedback, video auto-advance, class pick by the teacher.
+const lc14 = phaseSchema.parse({
+  ...lcPhase,
+  content: {
+    type: 'lettercorrect', sequential: true, feedback: 'count', briefingOnDevice: false,
+    byTrack: tracked({
+      letters: [{ title: 'Brief', text: 'Ik heb getekent.', errors: [{ wrong: 'getekent', right: 'getekend' }] }],
+      gapLetter: { title: 'Prullenbak', text: 'Ik {{g1}}.', gaps: [{ id: 'g1', word: 'skate' }], mediaUrl: 'https://cdn.example/brief.png' },
+    }),
+  },
+})
+assert.strictEqual(lc14.content.type === 'lettercorrect' && lc14.content.feedback, 'count')
+assert.strictEqual(phaseSchema.safeParse({ ...lc14, content: { ...lc14.content, feedback: 'none' } }).success, false)
+assert.strictEqual(
+  phaseSchema.safeParse({
+    ...lc14,
+    content: { type: 'lettercorrect', byTrack: tracked({ letters: [], gapLetter: { title: 't', text: 'x', gaps: [], mediaUrl: 'javascript:alert(1)' } }) },
+  }).success,
+  false,
+)
+const sl14 = phaseSchema.parse({
+  ...slPhase,
+  content: {
+    type: 'safelocks',
+    byTrack: tracked({
+      roleScreen: { title: 'Rollen', text: 'Eén leest voor, één bedient de kluis.' },
+      locks: {
+        order: {
+          instruction: 'Order', items: ['dial', 'button'], solution: ['button', 'dial'],
+          images: { dial: { mediaUrl: 'https://cdn.example/dial.png' } },
+        },
+      },
+      hints: [{ id: 'h1', word: 'lever', translation: 'hendel', lock: 'order' }],
+    }),
+  },
+})
+assert.strictEqual(sl14.content.type === 'safelocks' && sl14.content.byTrack.milan!.n12!.roleScreen!.text.length > 0, true)
+assert.strictEqual(sl14.content.type === 'safelocks' && sl14.content.byTrack.milan!.n12!.hints![0]!.lock, 'order')
+const lf14 = phaseSchema.parse({
+  ...lfPhase,
+  content: {
+    type: 'locationfind', steps: 'building_then_room', singleAttempt: false,
+    byTrack: tracked({
+      task: 'Bereken de afstand.', helpText: 'Kijk naar de schaal.', buildingFoundText: 'Goed! Nu de plek.',
+      buildings: [{
+        id: 'b1', name: 'Dorpshuis De Linde', wrongFeedback: 'Te ver.', mediaUrl: 'https://cdn.example/b1.png',
+        rooms: [{ id: 'r1', name: 'Wastafelkastje', detail: '36 L', wrongFeedback: 'Te klein.' }],
+      }],
+      answer: { buildingId: 'b1', roomId: 'r1' },
+    }),
+  },
+})
+assert.strictEqual(lf14.content.type === 'locationfind' && locationMaxAttempts(lf14.content), null)
+assert.strictEqual(lfPhase.content.type === 'locationfind' && locationMaxAttempts(lfPhase.content), 1)
+assert.strictEqual(locationMaxAttempts({ singleAttempt: true, maxAttempts: 3 }), 3)
+assert.strictEqual(phaseSchema.safeParse({ ...lf14, content: { ...lf14.content, steps: 'room_first' } }).success, false)
+const video14 = phaseSchema.parse({
+  id: 'l2_audio', type: 'video', title: 'Audio', syncMode: 'lockstep', roles: { central: { enabled: true } },
+  content: { type: 'video', mediaId: '', videoUrl: 'https://vimeo.com/1', target: ['central'], allowPlayerControl: false, autoAdvanceOnEnd: true },
+})
+assert.strictEqual(video14.content.type === 'video' && video14.content.autoAdvanceOnEnd, true)
+const pick14 = phaseSchema.parse({
+  id: 'b3', type: 'quiz', title: 'Burgerschap 3', syncMode: 'lockstep', roles: { central: { enabled: true } },
+  content: {
+    type: 'quiz', mode: 'host_pick', finalChoice: true, revealAnswers: false,
+    questions: [{ qType: 'single_choice', prompt: [{ kind: 'text', markdown: 'Wie?' }], options: [{ id: 'milan', label: 'Milan' }] }],
+  },
+})
+assert.strictEqual(pick14.content.type === 'quiz' && pick14.content.mode, 'host_pick')
+assert.strictEqual(classPickSchema.safeParse({ questionId: '0', optionId: 'milan', pickedAt: 1, by: 'central' }).success, true)
+assert.strictEqual(classPickSchema.safeParse({ questionId: '0', optionId: 'milan', pickedAt: 1, by: 'player' }).success, false)
+assert.strictEqual(puzzleLiveSchema.safeParse({ doneAt: 1, doneBy: 'host' }).success, true)
+assert.strictEqual(puzzleLiveSchema.safeParse({ doneAt: 1, doneBy: 'team' }).success, false)
+console.log('OK MBO handoff fields (5.14.0)')
 
 console.log(`All 8 walkthrough fases (${allPhases.length} phase objects) + bundle passed validation.`)

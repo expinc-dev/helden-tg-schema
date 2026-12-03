@@ -229,6 +229,19 @@ export const quizHostLiveSchema = z.object({
 })
 export type QuizHostLive = z.infer<typeof quizHostLiveSchema>
 
+// 5.14.0: the option the teacher picked for the whole class in a quiz phase with
+// mode 'host_pick' — sessions/{sessionId}/classPick/{phaseId}. Written by the host or
+// by a central screen (the teacher taps an option on the digibord), so it is a node of
+// its own: quizHost stays host-only. The teacher can change the pick until the phase
+// ends; `by` says which screen wrote it last.
+export const classPickSchema = z.object({
+  questionId: z.string(), // the question's index as a string, like quizHost keys
+  optionId: z.string(),
+  pickedAt: z.number(),
+  by: z.enum(['host', 'central']),
+})
+export type ClassPick = z.infer<typeof classPickSchema>
+
 // Review of a round — sessions/{sessionId}/roundReview (5.8.0, COA Kennisquiz,
 // quiz.reviewTiming 'afterRound'). Written ONLY by the host. While it exists the
 // tablets show a waiting screen, and the host clicks through the questions of the
@@ -316,6 +329,9 @@ export const puzzleLiveSchema = z.object({
   plays: z.number().int().nonnegative().optional(),
   // Set by the team when every check is solved (or the single attempt is used).
   doneAt: z.number().optional(),
+  // 5.14.0: 'host' = the host marked this team done (skipped a team that is stuck),
+  // with `doneAt` set at the same time. Absent = the team finished itself.
+  doneBy: z.literal('host').optional(),
 })
 export type PuzzleLive = z.infer<typeof puzzleLiveSchema>
 

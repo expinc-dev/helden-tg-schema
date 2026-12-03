@@ -1,4 +1,5 @@
 import { z } from 'zod'
+import { mediaRefFields } from './media.js'
 import { byTrackSchema, trackedTextsSchema } from './tracked.js'
 
 // 5.11.0: "lettercorrect" — the team reads letters with errors in them, clicks a
@@ -39,6 +40,8 @@ export const gapLetterSchema = z.object({
   note: z.string().optional(),
   text: z.string(), // contains {{gapId}} markers
   gaps: z.array(letterGapSchema),
+  // 5.14.0: a picture of the damaged letter (burnt, torn, stained), shown with it.
+  ...mediaRefFields,
 })
 export type GapLetter = z.infer<typeof gapLetterSchema>
 
@@ -48,9 +51,25 @@ export const letterCorrectVariantSchema = trackedTextsSchema.extend({
 })
 export type LetterCorrectVariant = z.infer<typeof letterCorrectVariantSchema>
 
+// 5.14.0: how a wrong try is reported. 'item' = the wrong word or gap is marked (as
+// before). 'count' = only how many errors or open gaps are still left in that letter,
+// so the team does not learn which one is wrong.
+export const letterFeedbackSchema = z.enum(['item', 'count'])
+export type LetterFeedback = z.infer<typeof letterFeedbackSchema>
+
 export const letterCorrectContentSchema = z.object({
   type: z.literal('lettercorrect'),
   instructions: z.string().optional(),
+  // 5.14.0: the letters open one after the other: the next letter (and then the
+  // damaged letter) opens when the one before is fully correct. Absent/false = all
+  // letters show at once, as before.
+  sequential: z.boolean().optional(),
+  // 5.14.0: see letterFeedbackSchema. Absent = 'item'.
+  feedback: letterFeedbackSchema.optional(),
+  // 5.14.0: false = the variant's `briefing` (e.g. the police report, which the teams
+  // have on paper) is not shown on the team's device; the host still sees it.
+  // Absent/true = shown, as before.
+  briefingOnDevice: z.boolean().optional(),
   byTrack: byTrackSchema(letterCorrectVariantSchema),
 })
 export type LetterCorrectContent = z.infer<typeof letterCorrectContentSchema>

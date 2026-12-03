@@ -4,7 +4,14 @@ import { questionSchema } from '../blocks.js'
 export const quizContentSchema = z.object({
   type: z.literal('quiz'),
   // on_device = Q&A on player; central_prompt = Q on central, answer field on player.
-  mode: z.enum(['on_device', 'central_prompt']),
+  // 5.14.0: host_pick = Q on central, the class discusses it and the teacher picks ONE
+  // option for the whole class, on the host or by tapping it on central (MBO: the
+  // class's hoofdverdachte). The players do not answer. The pick is stored in
+  // sessions/{id}/classPick/{phaseId} (rtdb.ts classPickSchema).
+  mode: z.enum(['on_device', 'central_prompt', 'host_pick']),
+  // 5.14.0 (host_pick): this pick is the final one of the game; the End screen shows
+  // it (MBO: the eindkeuze after Burgerschap 3). Absent/false = an ordinary pick.
+  finalChoice: z.boolean().optional(),
   questions: z.array(questionSchema),
   revealAnswers: z.boolean(),
   // 5.6.0: show the score of this quiz's block (a Kennisquiz block) to the players.
