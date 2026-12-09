@@ -385,9 +385,18 @@ export type LevelState = z.infer<typeof levelStateSchema>
 
 // 5.11.0: sessions/{sessionId}/gameClock — host-only write. The countdown of the
 // whole game (PublishedGame.gameTimer). Written when the game starts.
+// 5.16.0 (MBO BRIGHT-3387): the clock can be paused. While `pausedAt` is set the
+// time left is frozen at `endsAt - pausedAt`. On resume the host adds the pause to
+// `endsAt` and to `pausedMs` (total paused time, so the played time is
+// end - startedAt - pausedMs) and removes `pausedAt`/`pausedBy`. `pausedBy`:
+// 'host' = the teacher paused by hand, 'auto' = the runtime paused it (e.g. during
+// a class talk) and may resume it by itself.
 export const gameClockSchema = z.object({
   startedAt: z.number(), // epoch ms
   endsAt: z.number(), // epoch ms
+  pausedAt: z.number().optional(), // epoch ms
+  pausedMs: z.number().nonnegative().optional(),
+  pausedBy: z.enum(['host', 'auto']).optional(),
 })
 export type GameClock = z.infer<typeof gameClockSchema>
 
