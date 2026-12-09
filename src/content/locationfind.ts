@@ -20,6 +20,15 @@ import { byTrackSchema, trackedTextsSchema } from './tracked.js'
 //  - Per variant: `task` (the assignment, which differs per niveau), `helpText` (shown
 //    behind a "Need help?" button; absent = no button) and `buildingFoundText` (shown
 //    when step 1 is right).
+//
+// 5.15.0 (MBO BRIGHT-3386), per variant, only with `steps: 'building_then_room'`:
+//  - `buildingMode`: 'choose' (absent, as before) = the team picks the building;
+//    'given' = the building is told, the team only picks the room (the building is no
+//    secret, so `answer.buildingId` stays in the player-safe bundle); 'open' = the
+//    team TYPES the building name in step 1.
+//  - `answer.buildingAnswer`: for 'open', the accepted spellings separated by "|"
+//    (max 4), compared case-insensitive with spaces collapsed. Part of `answer`, so
+//    stripped from the player-safe bundle.
 
 export const locationRoomSchema = z.object({
   id: z.string().min(1),
@@ -40,9 +49,17 @@ export const locationBuildingSchema = z.object({
 })
 export type LocationBuilding = z.infer<typeof locationBuildingSchema>
 
+export const locationBuildingModeSchema = z.enum(['choose', 'given', 'open'])
+export type LocationBuildingMode = z.infer<typeof locationBuildingModeSchema>
+
 export const locationFindVariantSchema = trackedTextsSchema.extend({
   buildings: z.array(locationBuildingSchema).min(1),
-  answer: z.object({ buildingId: z.string(), roomId: z.string() }),
+  answer: z.object({
+    buildingId: z.string(),
+    roomId: z.string(),
+    buildingAnswer: z.string().optional(),
+  }),
+  buildingMode: locationBuildingModeSchema.optional(),
   task: z.string().optional(),
   helpText: z.string().optional(),
   buildingFoundText: z.string().optional(),
