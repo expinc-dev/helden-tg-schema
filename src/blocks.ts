@@ -28,7 +28,10 @@ export type ScanPoints = { correct: number; wrongPenalty: number }
 // round (the Kennisquiz "AFTER THE ROUND" content: the right answer explained, an
 // answer picture such as the filled-in organogram). Host/central only: stripped
 // from the player-safe bundle, like an answer key.
-export type QuestionCommon = { review?: Block[] }
+// 5.17.0 (BRIGHT-3531): `timerSeconds` = the answering time of this question in a quiz
+// phase. Absent = the phase timer (`quiz.answeringTimerSeconds`), as before. Not secret:
+// kept in the player-safe bundle.
+export type QuestionCommon = { review?: Block[]; timerSeconds?: number }
 
 export type Question = QuestionBody & QuestionCommon
 
@@ -364,7 +367,13 @@ export const scanPointsSchema: z.ZodType<ScanPoints> = z.object({
 })
 
 export const questionSchema: z.ZodType<Question> = z.lazy(() =>
-  z.intersection(questionBodySchema, z.object({ review: z.array(blockSchema).optional() })),
+  z.intersection(
+    questionBodySchema,
+    z.object({
+      review: z.array(blockSchema).optional(),
+      timerSeconds: z.number().int().positive().optional(),
+    }),
+  ),
 )
 
 const questionBodySchema: z.ZodType<QuestionBody> = z.lazy(() =>
