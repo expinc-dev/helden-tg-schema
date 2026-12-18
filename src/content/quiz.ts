@@ -24,9 +24,10 @@ export const quizContentSchema = z.object({
   // 'afterQuestion' = right after each question (Ronde 6). Absent = no review step,
   // as before.
   reviewTiming: z.enum(['afterRound', 'afterQuestion']).optional(),
-  // 5.8.0 (Kennisquiz Ronde 6): a wheel of fortune on the central screen picks the
-  // next question. `labels[i]` is the topic of questions[i]; the wheel always stops
-  // on the next question in order (the order is fixed, not random).
+  // 5.8.0 (Kennisquiz Ronde 6): a wheel of fortune on the central screen.
+  // `labels[i]` is the topic of questions[i]. 5.18.0 (BRIGHT-3534): the wheel turns once
+  // for each team and gives that team its own question (rtdb.ts wheelLiveSchema); all
+  // teams then answer at the same time.
   wheel: z.object({ labels: z.array(z.string()).min(1) }).optional(),
   // Answering phase: options appear on player devices.
   answeringTimerSeconds: z.number().int().positive().optional(),

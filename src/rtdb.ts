@@ -282,12 +282,20 @@ export const manualPointsLiveSchema = z.record(
 export type ManualPointsLive = z.infer<typeof manualPointsLiveSchema>
 
 // Wheel of fortune — sessions/{sessionId}/wheel/{phaseId} (5.8.0, quiz.wheel,
-// Ronde 6). Written ONLY by the host. The order is fixed in the bundle; this node
-// only says where the wheel is. `spinningTo` = the question index the wheel is
-// spinning to right now (central animates, then the question opens); `done` = the
-// question indexes already played (index as string -> true).
+// Ronde 6). Written ONLY by the host.
+// 5.18.0 (BRIGHT-3534): the wheel turns once for each team and gives that team its own
+// question. `teams` = teamId -> question index (a topic can come again when there are
+// more teams than topics); `spinningTo`/`spinningTeam` = the last spin (central animates
+// it); `spins` = how many spins so far (a new spin to the same topic still turns);
+// `started` = the host opened the questions for all teams. A team's answer is stored
+// under the qId of its own question (`{phaseId}_q{index}`).
+// `done` (5.8.0: question indexes played in the fixed order) is no longer written.
 export const wheelLiveSchema = z.object({
   spinningTo: z.number().int().nonnegative().optional(),
+  spinningTeam: z.string().optional(),
+  spins: z.number().int().nonnegative().optional(),
+  teams: z.record(z.string(), z.number().int().nonnegative()).optional(),
+  started: z.boolean().optional(),
   done: z.record(z.string(), z.literal(true)).optional(),
 })
 export type WheelLive = z.infer<typeof wheelLiveSchema>
