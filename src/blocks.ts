@@ -157,11 +157,12 @@ export type QuestionBody =
   // [min, max] inclusive. min/max are the ANSWER KEY, stripped from the player-safe
   // bundle. Answer value (runtime): { [fieldId]: number }. `per_item` counts each
   // number inside its range as a right item (a wrong number costs the penalty, if any).
-  // 5.8.0: with `labels`, the fields are unnamed bars of a chart: the team first drags
-  // each label onto a bar, then fills in a number per bar. `fields[].correctLabelId`
-  // is the ANSWER KEY for the labels (stripped like min/max); a right label counts as
-  // one more right item. Answer value then: { values: {[fieldId]: number},
-  // labels: {[fieldId]: labelId} }.
+  // 5.8.0: with `labels`, the fields are unnamed bars of a chart and the team only
+  // drags each label onto a bar: NO numbers (COA feedback, 2026-12), so a bar has no
+  // min/max/unit (an old one is ignored by the runtime and dropped by the CMS).
+  // `fields[].correctLabelId` is the ANSWER KEY (stripped from the player-safe bundle);
+  // each right label is one right item. Answer value then:
+  // { labels: {[fieldId]: labelId} }.
   | {
       qType: 'number_range'
       prompt: Block[]

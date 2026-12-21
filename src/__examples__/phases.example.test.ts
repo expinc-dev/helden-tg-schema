@@ -961,7 +961,7 @@ const phaseKennisquizFinal: Phase = {
         scoring: { rule: 'per_item', correctPoints: 1, wrongPenalty: 1 },
         review: t('De quizmaster legt het belang van een goede werk-privébalans uit.'),
       },
-      // Ronde 4 vraag 1: labels onto bars, then a number per bar.
+      // Ronde 4 vraag 1: labels onto bars, no numbers.
       {
         qType: 'number_range',
         prompt: t('Hoeveel collega’s heb je bij benadering?'),
@@ -970,8 +970,8 @@ const phaseKennisquizFinal: Phase = {
           { id: 'extern', label: 'Externe medewerkers' },
         ],
         fields: [
-          { id: 'bar-1', label: 'Staaf 1', min: 1970, max: 2170, correctLabelId: 'vrijwilligers' },
-          { id: 'bar-2', label: 'Staaf 2', min: 750, max: 850, correctLabelId: 'extern' },
+          { id: 'bar-1', label: 'Staaf 1', correctLabelId: 'vrijwilligers' },
+          { id: 'bar-2', label: 'Staaf 2', correctLabelId: 'extern' },
         ],
         scoring: { rule: 'per_item', correctPoints: 1 },
       },
