@@ -31,7 +31,14 @@ export type ScanPoints = { correct: number; wrongPenalty: number }
 // 5.17.0 (BRIGHT-3531): `timerSeconds` = the answering time of this question in a quiz
 // phase. Absent = the phase timer (`quiz.answeringTimerSeconds`), as before. Not secret:
 // kept in the player-safe bundle.
-export type QuestionCommon = { review?: Block[]; timerSeconds?: number }
+// 5.19.0: `reviewHeading` = the title and subtitle of the "AFTER THE ROUND" content, shown
+// above the `review` text. Both markdown, both optional. Host/central only, like `review`.
+export type ReviewHeading = { title?: string; subtitle?: string }
+export type QuestionCommon = {
+  review?: Block[]
+  reviewHeading?: ReviewHeading
+  timerSeconds?: number
+}
 
 export type Question = QuestionBody & QuestionCommon
 
@@ -367,11 +374,17 @@ export const scanPointsSchema: z.ZodType<ScanPoints> = z.object({
   wrongPenalty: z.number().nonnegative(),
 })
 
+export const reviewHeadingSchema: z.ZodType<ReviewHeading> = z.object({
+  title: z.string().optional(),
+  subtitle: z.string().optional(),
+})
+
 export const questionSchema: z.ZodType<Question> = z.lazy(() =>
   z.intersection(
     questionBodySchema,
     z.object({
       review: z.array(blockSchema).optional(),
+      reviewHeading: reviewHeadingSchema.optional(),
       timerSeconds: z.number().int().positive().optional(),
     }),
   ),

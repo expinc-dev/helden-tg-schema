@@ -960,6 +960,7 @@ const phaseKennisquizFinal: Phase = {
         shuffle: true,
         scoring: { rule: 'per_item', correctPoints: 1, wrongPenalty: 1 },
         review: t('De quizmaster legt het belang van een goede werk-privébalans uit.'),
+        reviewHeading: { title: 'Werk-privébalans', subtitle: '*Waarom het telt*' },
       },
       // Ronde 4 vraag 1: labels onto bars, no numbers.
       {
@@ -1113,7 +1114,11 @@ assert.strictEqual(wheelLiveSchema.safeParse({ spinningTo: 1, done: { '0': true 
 assert.strictEqual(
   okPhase({
     ...phaseWordCloudBlur,
-    content: { ...phaseWordCloudBlur.content, review: t('Haal de blur weg en bespreek de woorden.') },
+    content: {
+      ...phaseWordCloudBlur.content,
+      review: t('Haal de blur weg en bespreek de woorden.'),
+      reviewHeading: { title: 'De woordwolk' },
+    },
   }),
   true,
 )

@@ -1,5 +1,5 @@
 import { z } from 'zod'
-import { blockSchema } from '../blocks.js'
+import { blockSchema, reviewHeadingSchema } from '../blocks.js'
 
 const nonBlankString = z.string().refine((s) => s.trim().length > 0, { message: 'must not be blank' })
 
@@ -58,5 +58,7 @@ export const wordCloudContentSchema = z.object({
   // round (the Kennisquiz "AFTER THE ROUND" content), like Question.review. Host /
   // central only: stripped from the player-safe bundle.
   review: z.array(blockSchema).optional(),
+  // 5.19.0: title + subtitle above the review text, like Question.reviewHeading.
+  reviewHeading: reviewHeadingSchema.optional(),
 })
 export type WordCloudContent = z.infer<typeof wordCloudContentSchema>
